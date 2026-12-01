@@ -35,6 +35,17 @@ def test_unix_raw_windows(mocker: pytest_mock.MockerFixture) -> None:
         shpyx.run("echo 1", unix_raw=True)
 
 
+def test_pass_fds_windows(mocker: pytest_mock.MockerFixture) -> None:
+    """`pass_fds` raises on Windows, where `subprocess` does not support it."""
+    mocker.patch("shpyx._execute.SYSTEM", System.WINDOWS)
+    with pytest.raises(shpyx.ShpyxOSNotSupportedError, match=r"not supported on Windows"):
+        shpyx.run("echo 1", pass_fds=[5])
+
+    # Without file descriptors to pass, commands still run.
+    result = shpyx.run([sys.executable, "-c", "print(1)"], pass_fds=[])
+    verify_result(result, stdout=f"1{SEP}")
+
+
 def test_unsupported_system(mocker: pytest_mock.MockerFixture) -> None:
     """A system without specific support is detected as such, but plain commands still work on it."""
     mocker.patch("shpyx._system.platform.system", return_value="FreeBSD")

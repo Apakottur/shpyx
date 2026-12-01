@@ -141,6 +141,48 @@ def test_exec_dir() -> None:
         verify_result(result, return_code=0, stdout="avocado", stderr="")
 
 
+@pytest.mark.skipif(SYSTEM == "Windows", reason="pass_fds is POSIX only")
+@pytest.mark.parametrize("unix_raw", [False, True])
+def test_pass_fds(*, unix_raw: bool) -> None:
+    """Pass an extra file descriptor to the command, which writes a result to it apart from its output"""
+    code = "import os, sys; os.write(int(sys.argv[1]), sys.argv[2].encode()); print('output')"
+    if unix_raw:
+        stdout = {"Darwin": "^D\x08\x08output\r\n", "Linux": "output\r\n"}[SYSTEM]
+    else:
+        stdout = "output\n"
+
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(read_fd, "rb") as read_file:
+        try:
+            # A list command, run directly.
+            result = shpyx.run([sys.executable, "-c", code, str(write_fd), "1"], pass_fds=[write_fd], unix_raw=unix_raw)
+            verify_result(result, stdout=stdout)
+
+            # A string command, run through a shell.
+            cmd = shlex.join([sys.executable, "-c", code, str(write_fd), "2"])
+            result = shpyx.run(cmd, pass_fds=(write_fd,), unix_raw=unix_raw)
+            verify_result(result, stdout=stdout)
+        finally:
+            os.close(write_fd)
+
+        # The results are read untouched, apart from the output.
+        assert read_file.read() == b"12"
+
+
+@pytest.mark.skipif(SYSTEM == "Windows", reason="pass_fds is POSIX only")
+def test_pass_fds_default() -> None:
+    """File descriptors of the parent process are not passed to the command by default"""
+    read_fd, write_fd = os.pipe()
+    try:
+        code = "import os, sys; os.write(int(sys.argv[1]), b'1')"
+        result = shpyx.run([sys.executable, "-c", code, str(write_fd)], verify_return_code=False)
+        assert result.return_code != 0
+        assert "Bad file descriptor" in result.stderr
+    finally:
+        os.close(read_fd)
+        os.close(write_fd)
+
+
 def test_unix_raw_enabled() -> None:
     """
     Test the `unix_raw` argument.

@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING
 
 import psutil
 
-from shpyx._errors import ShpyxInternalError, ShpyxTimeoutError
+from shpyx._errors import ShpyxInternalError, ShpyxOSNotSupportedError, ShpyxTimeoutError
 from shpyx._output import OutputStream, read_stream
 from shpyx._result import ShellCmdResult
 from shpyx._system import SYSTEM, System, get_unix_raw_cmd
 from shpyx._verify import verify_result
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
     from pathlib import Path
     from types import TracebackType
 
@@ -87,6 +87,7 @@ def execute(
     env: Mapping[str, str | None] | None,
     exec_dir: Path | str | None,
     unix_raw: bool,
+    pass_fds: Collection[int],
     decoder_factory: DecoderFactory,
     timeout: float | None,
 ) -> ShellCmdResult:
@@ -104,6 +105,10 @@ def execute(
         cmd_str = args
     else:
         cmd_str = shlex.join(os.fspath(arg) for arg in args)
+
+    # Passing file descriptors is POSIX only, like in `subprocess`.
+    if pass_fds and SYSTEM == System.WINDOWS:
+        raise ShpyxOSNotSupportedError("Passing file descriptors (pass_fds) is not supported on Windows")
 
     if unix_raw:
         # The `script` utility receives the command as a single shell string, for both string and list arguments.
@@ -142,6 +147,8 @@ def execute(
             bufsize=0,
             env=cmd_env,
             cwd=exec_dir,
+            # All other file descriptors of the parent process are closed in the child.
+            pass_fds=pass_fds,
         )
     except Exception as e:
         raise ShpyxInternalError("Failed to initialize subprocess (subprocess.Popen)") from e
