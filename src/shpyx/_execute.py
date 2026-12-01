@@ -15,7 +15,7 @@ import psutil
 from shpyx._errors import ShpyxInternalError, ShpyxOSNotSupportedError, ShpyxTimeoutError
 from shpyx._output import OutputStream, read_stream
 from shpyx._result import ShellCmdResult
-from shpyx._system import SYSTEM, System, get_unix_raw_cmd
+from shpyx._system import get_unix_raw_cmd, is_windows
 from shpyx._verify import verify_result
 
 if TYPE_CHECKING:
@@ -73,7 +73,7 @@ def _env_var_key(name: str) -> str:
     """
     Get the key used to compare environment variable names, which are case-insensitive on Windows.
     """
-    return name.upper() if SYSTEM == System.WINDOWS else name
+    return name.upper() if is_windows() else name
 
 
 def execute(

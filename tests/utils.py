@@ -5,13 +5,14 @@ Shared test utilities.
 import platform
 
 import shpyx
+from shpyx._system import is_windows
 
 # Platform OS.
 SYSTEM = platform.system()
 
 # Utility constant for making tests compatible with Windows, where lines **sometimes** end with a carriage return, in
 # addition to a line break.
-SEP = "\r\n" if SYSTEM == "Windows" else "\n"
+SEP = "\r\n" if is_windows() else "\n"
 
 
 def verify_result(

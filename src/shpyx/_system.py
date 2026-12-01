@@ -27,6 +27,13 @@ def get_system() -> System | None:
 SYSTEM = get_system()
 
 
+def is_windows() -> bool:
+    """
+    Whether the current platform system is Windows.
+    """
+    return SYSTEM == System.WINDOWS
+
+
 def get_unix_raw_cmd(cmd_str: str) -> str:
     """
     Wrap a shell command with the `script` Unix utility, so that its output is captured as if written to a terminal.
