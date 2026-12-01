@@ -15,7 +15,7 @@ import psutil
 from shpyx._errors import ShpyxInternalError, ShpyxOSNotSupportedError, ShpyxTimeoutError
 from shpyx._output import OutputStream, read_stream
 from shpyx._result import ShellCmdResult
-from shpyx._system import SYSTEM, System, get_unix_raw_cmd
+from shpyx._system import get_unix_raw_cmd, is_windows
 from shpyx._verify import verify_result
 
 if TYPE_CHECKING:
@@ -73,7 +73,7 @@ def _env_var_key(name: str) -> str:
     """
     Get the key used to compare environment variable names, which are case-insensitive on Windows.
     """
-    return name.upper() if SYSTEM == System.WINDOWS else name
+    return name.upper() if is_windows() else name
 
 
 def execute(
@@ -107,8 +107,10 @@ def execute(
         cmd_str = shlex.join(os.fspath(arg) for arg in args)
 
     # Passing file descriptors is POSIX only, like in `subprocess`.
-    if pass_fds and SYSTEM == System.WINDOWS:
-        raise ShpyxOSNotSupportedError("Passing file descriptors (pass_fds) is not supported on Windows")
+    if pass_fds and is_windows():
+        raise ShpyxOSNotSupportedError(  # pragma: windows-only
+            "Passing file descriptors (pass_fds) is not supported on Windows"
+        )
 
     if unix_raw:
         # The `script` utility receives the command as a single shell string, for both string and list arguments.

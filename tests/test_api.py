@@ -14,6 +14,7 @@ from types import MappingProxyType
 import pytest
 
 import shpyx
+from shpyx._system import is_windows
 from tests.utils import SEP, SYSTEM, verify_result
 
 
@@ -92,7 +93,7 @@ def test_log_output(capfd: pytest.CaptureFixture[str]) -> None:
 def test_env() -> None:
     """Set a custom environment variable in the subprocess"""
     cmd = "echo $MY_VAR"
-    if SYSTEM == "Windows":
+    if is_windows():
         cmd = "echo %MY_VAR%"
 
     result = shpyx.run(cmd, env={"MY_VAR": "10"})
@@ -141,7 +142,7 @@ def test_exec_dir() -> None:
         verify_result(result, return_code=0, stdout="avocado", stderr="")
 
 
-@pytest.mark.skipif(SYSTEM == "Windows", reason="pass_fds is POSIX only")
+@pytest.mark.skipif(is_windows(), reason="pass_fds is POSIX only")
 @pytest.mark.parametrize("unix_raw", [False, True])
 def test_pass_fds(*, unix_raw: bool) -> None:
     """Pass an extra file descriptor to the command, which writes a result to it apart from its output"""
@@ -169,7 +170,7 @@ def test_pass_fds(*, unix_raw: bool) -> None:
         assert read_file.read() == b"12"
 
 
-@pytest.mark.skipif(SYSTEM == "Windows", reason="pass_fds is POSIX only")
+@pytest.mark.skipif(is_windows(), reason="pass_fds is POSIX only")
 def test_pass_fds_default() -> None:
     """File descriptors of the parent process are not passed to the command by default"""
     read_fd, write_fd = os.pipe()
@@ -190,7 +191,7 @@ def test_unix_raw_enabled() -> None:
     cur_dir = Path(__file__).parent
 
     # Verify that an indicative exception is raised when attempting to use `unix_raw` on Windows.
-    if SYSTEM == "Windows":
+    if is_windows():
         with pytest.raises(shpyx.ShpyxOSNotSupportedError):
             shpyx.run("echo 1", unix_raw=True)
 

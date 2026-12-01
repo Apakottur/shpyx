@@ -24,7 +24,14 @@ def get_system() -> System | None:
         return None
 
 
-SYSTEM = get_system()
+_SYSTEM = get_system()
+
+
+def is_windows() -> bool:
+    """
+    Whether the current platform system is Windows.
+    """
+    return _SYSTEM == System.WINDOWS
 
 
 def get_unix_raw_cmd(cmd_str: str) -> str:
@@ -36,14 +43,14 @@ def get_unix_raw_cmd(cmd_str: str) -> str:
         ShpyxOSNotSupportedError: The `script` utility is not available (Windows) or its format is unknown (systems
                                   without specific support).
     """
-    match SYSTEM:
-        case System.LINUX:
+    match _SYSTEM:
+        case System.LINUX:  # pragma: linux-only
             # Old format: https://linux.die.net/man/1/script
             # New format: https://man7.org/linux/man-pages/man1/script.1.html
             return f"script --return --quiet --command {shlex.quote(cmd_str)} /dev/null"
-        case System.DARWIN:
+        case System.DARWIN:  # pragma: darwin-only
             # MacOS format: https://keith.github.io/xcode-man-pages/script.1.html
             # The command is executed directly (not through a shell), so wrap it with `sh -c` to support shell logic.
             return f"script -q /dev/null /bin/sh -c {shlex.quote(cmd_str)}"
-        case _:
+        case _:  # pragma: windows-only
             raise ShpyxOSNotSupportedError(f"Unsupported system: {platform.system()}")
