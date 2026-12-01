@@ -142,7 +142,7 @@ def test_exec_dir() -> None:
         verify_result(result, return_code=0, stdout="avocado", stderr="")
 
 
-@pytest.mark.skipif(SYSTEM == "Windows", reason="pass_fds is POSIX only")
+@pytest.mark.skipif(is_windows(), reason="pass_fds is POSIX only")
 @pytest.mark.parametrize("unix_raw", [False, True])
 def test_pass_fds(*, unix_raw: bool) -> None:
     """Pass an extra file descriptor to the command, which writes a result to it apart from its output"""
@@ -170,7 +170,7 @@ def test_pass_fds(*, unix_raw: bool) -> None:
         assert read_file.read() == b"12"
 
 
-@pytest.mark.skipif(SYSTEM == "Windows", reason="pass_fds is POSIX only")
+@pytest.mark.skipif(is_windows(), reason="pass_fds is POSIX only")
 def test_pass_fds_default() -> None:
     """File descriptors of the parent process are not passed to the command by default"""
     read_fd, write_fd = os.pipe()

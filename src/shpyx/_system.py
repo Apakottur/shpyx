@@ -24,14 +24,14 @@ def get_system() -> System | None:
         return None
 
 
-SYSTEM = get_system()
+_SYSTEM = get_system()
 
 
 def is_windows() -> bool:
     """
     Whether the current platform system is Windows.
     """
-    return SYSTEM == System.WINDOWS
+    return _SYSTEM == System.WINDOWS
 
 
 def get_unix_raw_cmd(cmd_str: str) -> str:
@@ -43,7 +43,7 @@ def get_unix_raw_cmd(cmd_str: str) -> str:
         ShpyxOSNotSupportedError: The `script` utility is not available (Windows) or its format is unknown (systems
                                   without specific support).
     """
-    match SYSTEM:
+    match _SYSTEM:
         case System.LINUX:
             # Old format: https://linux.die.net/man/1/script
             # New format: https://man7.org/linux/man-pages/man1/script.1.html

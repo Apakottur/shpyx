@@ -107,7 +107,7 @@ def execute(
         cmd_str = shlex.join(os.fspath(arg) for arg in args)
 
     # Passing file descriptors is POSIX only, like in `subprocess`.
-    if pass_fds and SYSTEM == System.WINDOWS:
+    if pass_fds and is_windows():
         raise ShpyxOSNotSupportedError("Passing file descriptors (pass_fds) is not supported on Windows")
 
     if unix_raw:
