@@ -28,3 +28,4 @@ The following arguments are supported by `run` only:
 | `env`      | Environment variables to set (or remove, with `None`) for the command.  | `Same as parent process` |
 | `exec_dir` | Custom path to execute the command in (defaults to current directory). | `Same as parent process` |
 | `unix_raw` | (Linux/macOS only) Use the `script` Unix utility to run the command.   | `False`                  |
+| `pass_fds` | (POSIX only) Extra file descriptors to keep open in the command.       | `()`                     |

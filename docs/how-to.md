@@ -48,6 +48,26 @@ a value of `None` to remove a variable:
 ShellCmdResult(cmd='echo $GREETING $VIRTUAL_ENV', stdout='hello\n', stderr='', all_output='hello\n', return_code=0)
 ```
 
+## Pass extra file descriptors
+
+The command only gets stdin, stdout and stderr: any other file descriptor of the parent process is closed in it. Use
+`pass_fds` to keep some open, for example to read a result the command writes to its own pipe, untouched and apart
+from its output:
+
+```python
+>>> read_fd, write_fd = os.pipe()
+>>> shpyx.run(f"echo output; echo result >&{write_fd}", pass_fds=[write_fd])
+ShellCmdResult(cmd='echo output; echo result >&4', stdout='output\n', stderr='', all_output='output\n', return_code=0)
+>>> os.close(write_fd)
+>>> os.read(read_fd, 1024)
+b'result\n'
+```
+
+!!! note
+
+    This is only supported on POSIX systems, like in `subprocess`. On Windows, a non-empty `pass_fds` raises
+    [`ShpyxOSNotSupportedError`](reference/api.md#shpyx.ShpyxOSNotSupportedError).
+
 ## Handle a failed command
 
 By default, `run` raises [`ShpyxVerificationError`](reference/api.md#shpyx.ShpyxVerificationError) when the command

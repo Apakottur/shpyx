@@ -7,7 +7,7 @@ from shpyx._output import default_decoder_factory
 
 if TYPE_CHECKING:
     import os
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
     from pathlib import Path
 
     from shpyx._output import DecoderFactory
@@ -80,6 +80,7 @@ class Runner:
         env: Mapping[str, str | None] | None = None,
         exec_dir: Path | str | None = None,
         unix_raw: bool = False,
+        pass_fds: Collection[int] = (),
         decoder_factory: DecoderFactory | None = None,
     ) -> ShellCmdResult:
         """
@@ -113,6 +114,12 @@ class Runner:
                 Supported for both string and list arguments; the command is always run through a shell.
                 Supported on Linux and macOS, raises `ShpyxOSNotSupportedError` on any other system.
                 Default: `False`.
+            pass_fds: (POSIX ONLY) File descriptors of the parent process to keep open in the command, on top of
+                stdin, stdout and stderr (all others are closed). For example, the write end of an `os.pipe`, to read
+                a result the command writes to it separately from its output. Forwarded to `subprocess.Popen`.
+                Supported for both string and list arguments, and with `unix_raw`.
+                Raises `ShpyxOSNotSupportedError` on Windows.
+                Default: `()` (none).
             decoder_factory: Callable that returns a fresh incremental decoder, used to decode the command output.
                 Runner default: UTF-8, replacing invalid bytes.
 
@@ -136,6 +143,7 @@ class Runner:
             env=env,
             exec_dir=exec_dir,
             unix_raw=unix_raw,
+            pass_fds=pass_fds,
             decoder_factory=_resolve(decoder_factory, self._decoder_factory),
         )
 
