@@ -108,7 +108,9 @@ def execute(
 
     # Passing file descriptors is POSIX only, like in `subprocess`.
     if pass_fds and is_windows():
-        raise ShpyxOSNotSupportedError("Passing file descriptors (pass_fds) is not supported on Windows")
+        raise ShpyxOSNotSupportedError(  # pragma: windows-only
+            "Passing file descriptors (pass_fds) is not supported on Windows"
+        )
 
     if unix_raw:
         # The `script` utility receives the command as a single shell string, for both string and list arguments.

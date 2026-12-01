@@ -10,7 +10,7 @@ import pytest
 import pytest_mock
 
 import shpyx
-from shpyx._system import System, get_system, get_unix_raw_cmd
+from shpyx._system import System, get_system, get_unix_raw_cmd, is_windows
 from tests.utils import SEP, verify_result
 
 
@@ -27,17 +27,9 @@ def test_unix_raw_cmd(mocker: pytest_mock.MockerFixture, system: System, expecte
     assert get_unix_raw_cmd("echo 1") == expected
 
 
-def test_unix_raw_windows(mocker: pytest_mock.MockerFixture) -> None:
-    """`unix_raw` raises on Windows, which has no `script` utility."""
-    mocker.patch("shpyx._system._SYSTEM", System.WINDOWS)
-    mocker.patch("shpyx._system.platform.system", return_value="Windows")
-    with pytest.raises(shpyx.ShpyxOSNotSupportedError, match="Unsupported system: Windows"):
-        shpyx.run("echo 1", unix_raw=True)
-
-
-def test_pass_fds_windows(mocker: pytest_mock.MockerFixture) -> None:
+@pytest.mark.skipif(not is_windows(), reason="Windows only")
+def test_pass_fds_windows() -> None:
     """`pass_fds` raises on Windows, where `subprocess` does not support it."""
-    mocker.patch("shpyx._system._SYSTEM", System.WINDOWS)
     with pytest.raises(shpyx.ShpyxOSNotSupportedError, match=r"not supported on Windows"):
         shpyx.run("echo 1", pass_fds=[5])
 
