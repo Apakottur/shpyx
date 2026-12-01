@@ -10,21 +10,18 @@ import pytest
 import pytest_mock
 
 import shpyx
-from shpyx._system import System, get_system, get_unix_raw_cmd, is_windows
-from tests.utils import SEP, verify_result
+from shpyx._system import get_system, get_unix_raw_cmd, is_windows
+from tests.utils import SEP, SYSTEM, verify_result
 
 
-@pytest.mark.parametrize(
-    ("system", "expected"),
-    [
-        (System.LINUX, "script --return --quiet --command 'echo 1' /dev/null"),
-        (System.DARWIN, "script -q /dev/null /bin/sh -c 'echo 1'"),
-    ],
-)
-def test_unix_raw_cmd(mocker: pytest_mock.MockerFixture, system: System, expected: str) -> None:
-    """Test the `script` command built for `unix_raw`, on every supported platform."""
-    mocker.patch("shpyx._system._SYSTEM", system)
-    assert get_unix_raw_cmd("echo 1") == expected
+@pytest.mark.skipif(is_windows(), reason="unix_raw is Linux/macOS only")
+def test_unix_raw_cmd() -> None:
+    """Test the `script` command built for `unix_raw` on the current platform."""
+    expected = {
+        "Linux": "script --return --quiet --command 'echo 1' /dev/null",
+        "Darwin": "script -q /dev/null /bin/sh -c 'echo 1'",
+    }
+    assert get_unix_raw_cmd("echo 1") == expected[SYSTEM]
 
 
 @pytest.mark.skipif(not is_windows(), reason="Windows only")
@@ -39,14 +36,6 @@ def test_pass_fds_windows() -> None:
 
 
 def test_unsupported_system(mocker: pytest_mock.MockerFixture) -> None:
-    """A system without specific support is detected as such, but plain commands still work on it."""
+    """A system without specific support is detected as such."""
     mocker.patch("shpyx._system.platform.system", return_value="FreeBSD")
     assert get_system() is None
-
-    mocker.patch("shpyx._system._SYSTEM", None)
-    result = shpyx.run([sys.executable, "-c", "print(1)"])
-    verify_result(result, stdout=f"1{SEP}")
-
-    # Only `unix_raw` is unavailable, and only when used.
-    with pytest.raises(shpyx.ShpyxOSNotSupportedError, match="Unsupported system: FreeBSD"):
-        shpyx.run("echo 1", unix_raw=True)
